@@ -45,6 +45,8 @@ module "unicorns_repos" {
         }
       }
 
+      oidc_subject_claim_keys = ["repo", "context", "job_workflow_ref"]
+
       enforce_admins                  = true
       require_signed_commits          = true
       required_linear_history         = false
