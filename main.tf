@@ -59,6 +59,16 @@ resource "github_repository_vulnerability_alerts" "these" {
   enabled    = var.repositories[each.key].vulnerability_alerts
 }
 
+# Only for repositories that set oidc_subject_claim_keys, so the template of every other
+# repository is left alone (including any set by hand)
+resource "github_actions_repository_oidc_subject_claim_customization_template" "these" {
+  for_each = { for name, repository in var.repositories : name => repository if repository.oidc_subject_claim_keys != null }
+
+  repository         = github_repository.these[each.key].name
+  use_default        = false
+  include_claim_keys = each.value.oidc_subject_claim_keys
+}
+
 module "teams" {
   depends_on = [github_repository.these]
   for_each   = github_repository.these
