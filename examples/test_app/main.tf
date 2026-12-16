@@ -1,4 +1,3 @@
-# Variables go here:
 variable "plan" { default = "enterprise" }
 # Needed, but can't be set for localstack
 # variable "github_api_token" { sensitive = true }
