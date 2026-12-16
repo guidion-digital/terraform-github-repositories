@@ -59,6 +59,16 @@ resource "github_repository_vulnerability_alerts" "these" {
   enabled    = var.repositories[each.key].vulnerability_alerts
 }
 
+# Only for repositories that set oidc_subject_claim_keys, so the template of every other
+# repository is left alone (including any set by hand)
+resource "github_actions_repository_oidc_subject_claim_customization_template" "these" {
+  for_each = { for name, repository in var.repositories : name => repository if repository.oidc_subject_claim_keys != null }
+
+  repository         = github_repository.these[each.key].name
+  use_default        = false
+  include_claim_keys = each.value.oidc_subject_claim_keys
+}
+
 module "teams" {
   depends_on = [github_repository.these]
   for_each   = github_repository.these
@@ -66,8 +76,8 @@ module "teams" {
   source = "./modules/teams"
 
   repository    = each.value.name
-  teams_info    = lookup(var.repositories, each.value.name).teams
-  collaborators = lookup(var.repositories, each.value.name).collaborators
+  teams_info    = var.repositories[each.key].teams
+  collaborators = var.repositories[each.key].collaborators
 }
 
 module "environments" {
@@ -77,8 +87,8 @@ module "environments" {
   source = "./modules/environments"
 
   repository              = each.value.name
-  environments            = lookup(var.repositories, each.value.name).environments
-  paid_features_available = var.plan != "free" || lookup(var.repositories, each.value.name).visibility == "public" ? true : false
+  environments            = var.repositories[each.key].environments
+  paid_features_available = var.plan != "free" || var.repositories[each.key].visibility == "public" ? true : false
   plan                    = var.plan
 }
 
@@ -89,9 +99,9 @@ module "branches" {
   source = "./modules/branches"
 
   repository              = each.value.name
-  default_branch          = lookup(var.repositories, each.value.name).default_branch
-  branch_protections      = lookup(var.repositories, each.value.name).branch_protections
-  paid_features_available = var.plan != "free" || lookup(var.repositories, each.value.name).visibility == "public" ? true : false
+  default_branch          = var.repositories[each.key].default_branch
+  branch_protections      = var.repositories[each.key].branch_protections
+  paid_features_available = var.plan != "free" || var.repositories[each.key].visibility == "public" ? true : false
 }
 
 module "properties" {
@@ -100,5 +110,5 @@ module "properties" {
   source = "./modules/properties"
 
   repository = each.value.name
-  properties = lookup(var.repositories, each.value.name).custom_properties
+  properties = var.repositories[each.key].custom_properties
 }

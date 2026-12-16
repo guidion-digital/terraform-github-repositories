@@ -81,6 +81,13 @@ Defines a repo in full. Map of the following object:
       value = List of values (single_select, string, and true_false are single value arrays)
     }
 
+    oidc_subject_claim_keys = Optional list of claim keys that make up the 'sub' claim of
+                              GitHub Actions OIDC tokens for this repository, e.g.
+                              ["repo", "context", "job_workflow_ref"]. Leave unset to not
+                              manage the template. Removing it later reverts the repository
+                              to GitHub's default 'sub', which breaks any cloud role that
+                              trusts the custom format
+
   }
 EOF
 
@@ -174,10 +181,16 @@ EOF
       type  = string
       value = list(string)
     })), {})
+    oidc_subject_claim_keys = optional(list(string), null)
   }))
 
   validation {
     condition     = alltrue([for repository in values(var.repositories) : repository.template == null || !repository.auto_init])
     error_message = "A repository generated from a template must not set auto_init = true."
+  }
+
+  validation {
+    condition     = alltrue([for repository in values(var.repositories) : repository.oidc_subject_claim_keys == null || length(coalesce(repository.oidc_subject_claim_keys, [])) > 0])
+    error_message = "oidc_subject_claim_keys must be null (unmanaged) or a non-empty list of claim keys."
   }
 }

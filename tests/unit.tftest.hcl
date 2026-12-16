@@ -18,6 +18,11 @@ run "free_plan" {
     condition     = keys(module.unicorns_repos.repositories) == ["super-repo"]
     error_message = "The 'super-repo' wasn't created'"
   }
+
+  assert {
+    condition     = tolist(module.unicorns_repos.oidc_subject_claim_keys["super-repo"]) == tolist(["repo", "context", "job_workflow_ref"])
+    error_message = "The OIDC subject claim template wasn't set for 'super-repo'"
+  }
 }
 
 run "teams_plan" {
